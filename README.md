@@ -6,6 +6,18 @@ Aplicação web leve e responsiva para controle financeiro pessoal, desenvolvida
 
 ---
 
+## 🛠️ Tecnologias Utilizadas
+
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
+![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![Chart.js](https://img.shields.io/badge/Chart.js-FF6384?style=for-the-badge&logo=chartdotjs&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![Google Gemini](https://img.shields.io/badge/Google_Gemini_AI-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)
+![Cloudflare](https://img.shields.io/badge/Cloudflare_Workers-F38020?style=for-the-badge&logo=Cloudflare&logoColor=white)
+
+---
+
 ## ✨ Funcionalidades
 
 * **Dashboard Interativo:** Resumo mensal de receitas, despesas e saldo, com gráfico de rosca (Chart.js) e ranking de gastos por categoria.
@@ -17,10 +29,8 @@ Aplicação web leve e responsiva para controle financeiro pessoal, desenvolvida
 
 ---
 
-## 🛠️ Tecnologias Utilizadas
+## 🚀 Como rodar localmente
 
-* **Front-end:** HTML5, Tailwind CSS, JavaScript (Vanilla) e Chart.js
-* **Banco de Dados & Backend:** Supabase (PostgreSQL + REST API)
-* **Inteligência Artificial:** Google Gemini 2.5 Flash API (Vision)
-* **Segurança:** Web Authentication API (WebAuthn / Passkeys locais)
-* **Hospedagem:** Cloudflare Workers
+1. Clone este repositório:
+   ```bash
+   git clone [https://github.com/hashimocode/dimdim.git](https://github.com/hashimocode/dimdim.git)
