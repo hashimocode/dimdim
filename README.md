@@ -26,11 +26,3 @@ Aplicação web leve e responsiva para controle financeiro pessoal, desenvolvida
 * **Autenticação Biométrica (WebAuthn):** Desbloqueio rápido usando impressão digital, FaceID ou Windows Hello diretamente no navegador.
 * **Metas & Modo Privacidade:** Definição de teto de gastos por categoria com barras de alerta e botão para ocultar valores na tela.
 * **Nuvem + Fallback Offline:** Sincronização em tempo real com **Supabase (PostgreSQL)**, backup/restauração em JSON e exportação de relatórios em CSV.
-
----
-
-## 🚀 Como rodar localmente
-
-1. Clone este repositório:
-   ```bash
-   git clone [https://github.com/hashimocode/dimdim.git](https://github.com/hashimocode/dimdim.git)
