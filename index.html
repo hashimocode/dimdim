@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090d16" />
+  <title>Minhas Finanças</title>
+  
+  <!-- Ícone Minimalista Roxo Escuro -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231e1b4b'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='%234338ca' stroke-width='2'/%3E%3Cpath d='M18 22a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4v2H22a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h24v2a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4V22zm28 6h-8a4 4 0 0 0 0 8h8v-8zm-8 5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z' fill='%23818cf8'/%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js para os gráficos -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Biblioteca Oficial Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f8fafc;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .card-dark {
+      background-color: #111625;
+      border: 1px solid #1e263d;
+      border-radius: 12px;
+    }
+    .input-dark {
+      background-color: #0b0f19;
+      border: 1px solid #1e263d;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 0.6rem 0.85rem;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .input-dark:focus {
+      border-color: #6366f1;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="month"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.7);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- ======================================================================= -->
+  <!-- TELA DE BLOQUEIO / SENHA E BIOMETRIA                                    -->
+  <!-- ======================================================================= -->
+  <div id="tela-login" class="min-h-screen flex items-center justify-center p-4">
+    <div class="card-dark w-full max-w-sm p-7 space-y-6 shadow-2xl shadow-indigo-950/30">
+      <div class="flex flex-col items-center text-center space-y-2">
+        <div class="w-14 h-14 rounded-2xl bg-[#1e1b4b] border border-[#4338ca]/50 flex items-center justify-center text-[#818cf8] shadow-inner">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+          </svg>
+        </div>
+        <h1 class="text-xl font-bold text-[#818cf8] tracking-tight">Finanças</h1>
+        <p class="text-xs text-slate-400">Acesse com sua digital ou senha</p>
+      </div>
+
+      <!-- Botão de Biometria (Aparece automaticamente quando cadastrada) -->
+      <div id="box-login-biometria" class="hidden space-y-3">
+        <button type="button" onclick="desbloquearComDigital()" class="w-full flex items-center justify-center gap-2 bg-[#1e1b4b] hover:bg-[#282461] text-[#a5b4fc] border border-[#4338ca]/60 font-medium text-sm py-3 rounded-lg transition cursor-pointer shadow-lg shadow-indigo-950/40">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
+          </svg>
+          Entrar com Digital
+        </button>
+
+        <div class="relative flex py-1 items-center">
+          <div class="flex-grow border-t border-[#1e263d]"></div>
+          <span class="flex-shrink mx-3 text-[11px] text-slate-500">ou digite a senha</span>
+          <div class="flex-grow border-t border-[#1e263d]"></div>
+        </div>
+      </div>
+
+      <form onsubmit="verificarAcesso(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Senha</label>
+          <input type="password" id="login-senha" required placeholder="••••••••" class="input-dark text-sm tracking-widest" autofocus />
+        </div>
+
+        <p id="erro-login" class="text-xs text-rose-400 hidden text-center">Senha incorreta. Tente novamente.</p>
+
+        <button type="submit" class="w-full bg-[#4f46e5] hover:bg-[#4338ca] text-white font-medium text-sm py-2.5 rounded-lg transition cursor-pointer shadow-lg shadow-indigo-600/20">
+          Entrar no Painel
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- PAINEL PRINCIPAL                                                        -->
+  <!-- ======================================================================= -->
+  <div id="app-principal" class="hidden p-4 md:p-8">
+    <div class="max-w-6xl mx-auto space-y-6">
+
+      <!-- CABEÇALHO -->
+      <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-[#1e1b4b] border border-[#4338ca]/50 flex items-center justify-center text-[#818cf8]">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold text-[#818cf8] tracking-tight">Minhas Finanças</h1>
+            <p id="subtitulo-status" class="text-xs text-slate-400">Iniciando sistema...</p>
+          </div>
+        </div>
+
+        <!-- Controles do Topo -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Olho Mágico (Privacidade) -->
+          <button onclick="alternarPrivacidade()" id="btn-privacidade" title="Ocultar ou mostrar valores" class="p-2 rounded-lg bg-[#111625] border border-[#1e263d] text-slate-300 hover:text-[#818cf8] transition cursor-pointer">
+            <svg id="icone-olho-aberto" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <svg id="icone-olho-fechado" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+            </svg>
+          </button>
+
+          <!-- Botão Cadastrar Biometria -->
+          <button id="btn-ativar-digital" onclick="ativarDigitalLocal()" title="Cadastrar impressão digital ou FaceID neste aparelho" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs bg-[#1e1b4b] border border-[#4338ca]/50 text-[#a5b4fc] hover:bg-[#282461] transition cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
+            </svg>
+            <span id="texto-btn-digital">Ativar Digital</span>
+          </button>
+
+          <!-- Filtro Mês -->
+          <div class="flex items-center gap-2 bg-[#111625] border border-[#1e263d] rounded-lg px-3 py-1.5 text-sm">
+            <span class="text-slate-400 text-xs">Mês:</span>
+            <input type="month" id="filtro-mes" class="bg-transparent text-slate-200 text-sm outline-none cursor-pointer" />
+            <button id="btn-todos" onclick="alternarTodosMeses()" class="text-xs text-[#818cf8] hover:underline ml-1 font-medium cursor-pointer">Todos</button>
+          </div>
+
+          <!-- Backup JSON -->
+          <button onclick="exportarBackupJSON()" title="Baixar backup completo" class="px-2.5 py-1.5 rounded-lg text-xs bg-[#111625] border border-[#1e263d] text-slate-300 hover:border-[#6366f1] transition cursor-pointer">
+            Backup
+          </button>
+          <label title="Restaurar arquivo de backup" class="px-2.5 py-1.5 rounded-lg text-xs bg-[#111625] border border-[#1e263d] text-slate-300 hover:border-[#6366f1] transition cursor-pointer">
+            Restaurar
+            <input type="file" accept=".json" onchange="importarBackupJSON(event)" class="hidden" />
+          </label>
+
+          <!-- Badge Status + Reconectar -->
+          <button id="status-badge" onclick="iniciarConexao()" title="Clique para tentar reconectar à nuvem" class="px-3 py-1.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/30 cursor-pointer">
+            Conectando...
+          </button>
+
+          <!-- Botão Sair -->
+          <button onclick="sairDoSistema()" class="text-xs text-slate-400 hover:text-rose-400 px-2.5 py-1.5 rounded-lg border border-transparent hover:border-rose-500/30 transition cursor-pointer">
+            Sair
+          </button>
+        </div>
+      </header>
+
+      <!-- CARDS DE RESUMO -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="card-dark p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Receitas do Mês</p>
+          <p id="total-receitas" class="text-2xl font-bold text-emerald-400">R$ 0,00</p>
+        </div>
+        <div class="card-dark p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Despesas do Mês</p>
+          <p id="total-despesas" class="text-2xl font-bold text-rose-500">R$ 0,00</p>
+        </div>
+        <div class="card-dark p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Saldo do Mês</p>
+          <p id="total-saldo" class="text-2xl font-bold text-[#818cf8]">R$ 0,00</p>
+        </div>
+      </section>
+
+      <!-- FORMULÁRIO NOVO / EDITAR LANÇAMENTO + LEITOR DE NOTA IA -->
+      <section id="secao-formulario" class="card-dark p-6 transition-all">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3">
+            <h2 id="titulo-formulario" class="text-base font-semibold text-slate-100">Novo Lançamento</h2>
+            <button id="btn-cancelar-edicao" onclick="cancelarEdicao()" class="hidden text-xs text-rose-400 hover:underline cursor-pointer">
+              Cancelar Edição
+            </button>
+          </div>
+
+          <!-- Botão Escanear Nota Fiscal / Comprovante Pix -->
+          <div class="flex items-center gap-2">
+            <label id="btn-escanear-nota" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1e1b4b] hover:bg-[#282461] text-[#a5b4fc] border border-[#4338ca]/60 transition cursor-pointer shadow-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span id="texto-escanear-nota">Ler Foto da Nota (IA)</span>
+              <input type="file" id="input-foto-nota" accept="image/*" capture="environment" onchange="processarFotoNota(event)" class="hidden" />
+            </label>
+
+            <button type="button" onclick="configurarChaveGemini(true)" title="Alterar chave API do Gemini" class="p-1.5 rounded-lg bg-[#0b0f19] border border-[#1e263d] text-slate-400 hover:text-[#818cf8] text-xs cursor-pointer">
+              ⚙️
+            </button>
+          </div>
+        </div>
+
+        <form id="form-lancamento" onsubmit="salvarLancamento(event)" class="space-y-4">
+          <input type="hidden" id="campo-id-edicao" value="" />
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <!-- Tipo -->
+            <div class="md:col-span-2">
+              <label class="block text-xs text-slate-400 mb-1.5">Tipo</label>
+              <select id="campo-tipo" class="input-dark text-sm">
+                <option value="despesa">Despesa (-)</option>
+                <option value="receita">Salario (+)</option>
+              </select>
+            </div>
+
+            <!-- Descrição -->
+            <div class="md:col-span-3">
+              <label class="block text-xs text-slate-400 mb-1.5">Descrição</label>
+              <input type="text" id="campo-descricao" required placeholder="Ex: Almoço, Gasolina, Salário" class="input-dark text-sm" />
+            </div>
+
+            <!-- Valor -->
+            <div class="md:col-span-2">
+              <label class="block text-xs text-slate-400 mb-1.5">Valor (R$)</label>
+              <input type="number" id="campo-valor" step="0.01" min="0.01" required placeholder="0.00" class="input-dark text-sm" />
+            </div>
+
+            <!-- Data -->
+            <div class="md:col-span-2">
+              <label class="block text-xs text-slate-400 mb-1.5">Data</label>
+              <input type="date" id="campo-data" required class="input-dark text-sm" />
+            </div>
+
+            <!-- Categoria & Conta -->
+            <div class="md:col-span-3">
+              <label class="block text-xs text-slate-400 mb-1.5">Categoria & Conta</label>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="campo-categoria" class="input-dark text-sm">
+                  <option value="Alimentação">Alimentação</option>
+                  <option value="Transporte">Transporte</option>
+                  <option value="Moradia">Moradia</option>
+                  <option value="Lazer">Lazer</option>
+                  <option value="Saúde">Saúde</option>
+                  <option value="Salário">Salário</option>
+                  <option value="Outros">Outros</option>
+                </select>
+                <select id="campo-conta" class="input-dark text-sm">
+                  <option value="Nubank">Nubank</option>
+                  <option value="Santander Gold">Santander Gold</option>
+                  <option value="Debito">Debito</option>
+                  <option value="Pix">Pix</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Opção de Recorrência / Parcelamento + Botão Salvar -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+            <div id="bloco-recorrencia" class="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+              <input type="checkbox" id="check-repetir" onchange="toggleMesesRepetir()" class="rounded accent-[#4f46e5] cursor-pointer" />
+              <label for="check-repetir" class="cursor-pointer">Repetir:</label>
+              
+              <select id="campo-modo-repetir" disabled class="bg-[#0b0f19] border border-[#1e263d] rounded px-2 py-1 text-xs text-slate-200 disabled:opacity-40">
+                <option value="fixo">Despesa Fixa (repete o valor cheio)</option>
+                <option value="parcelado">Parcelado (divide o valor)</option>
+              </select>
+
+              <select id="campo-meses-repetir" disabled class="bg-[#0b0f19] border border-[#1e263d] rounded px-2 py-1 text-xs text-slate-200 disabled:opacity-40">
+                <option value="2">2x / 2 meses</option>
+                <option value="3">3x / 3 meses</option>
+                <option value="4">4x / 4 meses</option>
+                <option value="5">5x / 5 meses</option>
+                <option value="6">6x / 6 meses</option>
+                <option value="10">10x / 10 meses</option>
+                <option value="12">12x / 12 meses</option>
+              </select>
+            </div>
+
+            <button type="submit" id="btn-salvar" class="bg-[#4f46e5] hover:bg-[#4338ca] text-white font-medium text-sm px-5 py-2.5 rounded-lg transition cursor-pointer shadow-lg shadow-indigo-500/20">
+              + Adicionar Lançamento
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- GRÁFICOS, RANKING E METAS -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Gráfico de Rosca -->
+        <div class="card-dark p-6 flex flex-col">
+          <h3 class="text-base font-semibold text-slate-100">Distribuição de Despesas</h3>
+          <p class="text-xs text-slate-400 mb-4">Proporção por categoria</p>
+          <div class="relative flex-1 min-h-[210px] flex items-center justify-center">
+            <canvas id="grafico-despesas"></canvas>
+            <p id="aviso-sem-grafico" class="text-xs text-slate-500 hidden">Nenhuma despesa neste período.</p>
+          </div>
+        </div>
+
+        <!-- Gastos por Categoria -->
+        <div class="card-dark p-6 flex flex-col">
+          <h3 class="text-base font-semibold text-slate-100">Gastos por Categoria</h3>
+          <p class="text-xs text-slate-400 mb-4">Ranking detalhado do período</p>
+          <div id="lista-ranking" class="space-y-3 flex-1 overflow-y-auto max-h-[230px]">
+            <p class="text-xs text-slate-500">Nenhuma despesa para exibir.</p>
+          </div>
+        </div>
+
+        <!-- Metas e Limites de Gastos -->
+        <div class="card-dark p-6 flex flex-col">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-base font-semibold text-slate-100">Limites de Gastos</h3>
+            <button onclick="abrirModalMeta()" class="text-xs text-[#818cf8] hover:underline cursor-pointer">+ Definir Meta</button>
+          </div>
+          <p class="text-xs text-slate-400 mb-4">Teto mensal por categoria</p>
+
+          <!-- Formulário rápido de Meta (oculto por padrão) -->
+          <div id="box-nova-meta" class="hidden mb-3 p-3 rounded-lg bg-[#0b0f19] border border-[#1e263d] space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <select id="meta-categoria" class="input-dark text-xs py-1.5">
+                <option value="Alimentação">Alimentação</option>
+                <option value="Transporte">Transporte</option>
+                <option value="Moradia">Moradia</option>
+                <option value="Lazer">Lazer</option>
+                <option value="Saúde">Saúde</option>
+                <option value="Outros">Outros</option>
+              </select>
+              <input type="number" id="meta-valor" placeholder="Limite R$" class="input-dark text-xs py-1.5" />
+            </div>
+            <div class="flex justify-end gap-2">
+              <button onclick="fecharModalMeta()" class="text-xs text-slate-400 hover:text-slate-200 cursor-pointer">Cancelar</button>
+              <button onclick="salvarMeta()" class="text-xs bg-[#4f46e5] text-white px-3 py-1 rounded cursor-pointer">Salvar</button>
+            </div>
+          </div>
+
+          <div id="lista-metas" class="space-y-3 flex-1 overflow-y-auto max-h-[210px]">
+            <p class="text-xs text-slate-500">Nenhuma meta definida ainda.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TABELA DE LANÇAMENTOS + BUSCA E FILTRO -->
+      <section class="card-dark p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+          <h3 class="text-base font-semibold text-slate-100">Lançamentos do Período</h3>
+
+          <!-- Busca e Filtro por Conta -->
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="filtro-busca" oninput="renderizarTudo()" placeholder="Buscar descrição..." class="bg-[#0b0f19] border border-[#1e263d] rounded-lg px-3 py-1.5 text-xs text-slate-200 outline-none focus:border-[#6366f1]" />
+            
+            <select id="filtro-conta" onchange="renderizarTudo()" class="bg-[#0b0f19] border border-[#1e263d] rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-[#6366f1]">
+              <option value="todas">Todas as Contas</option>
+              <option value="Nubank">Nubank</option>
+              <option value="Santander Gold">Santander Gold</option>
+              <option value="Debito">Debito</option>
+              <option value="Pix">Pix</option>
+            </select>
+
+            <button onclick="exportarCSV()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 transition cursor-pointer">
+              Exportar CSV
+            </button>
+            <button onclick="carregarDados()" class="text-xs text-[#818cf8] hover:underline cursor-pointer ml-1">
+              Atualizar
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[#1e263d] text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <th class="py-3 px-2">Data</th>
+                <th class="py-3 px-2">Descrição</th>
+                <th class="py-3 px-2">Categoria</th>
+                <th class="py-3 px-2">Conta</th>
+                <th class="py-3 px-2 text-right">Valor</th>
+                <th class="py-3 px-2 text-center">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-lancamentos" class="divide-y divide-[#1e263d]/60 text-sm">
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURAÇÕES DE ACESSO E BANCO DE DADOS (SUBSTITUA PELAS SUAS CHAVES)
+    // =========================================================================
+    const SENHA_ACESSO = '1234';
+
+    const SUPABASE_URL = 'SUA_SUPABASE_URL';
+    const SUPABASE_KEY = 'SUA_SUPABASE_ANON_KEY';
+    const NOME_TABELA  = 'lancamentos';
+
+    // =========================================================================
+    // 2. LEITOR DE NOTA FISCAL / COMPROVANTE VIA GEMINI VISION
+    // =========================================================================
+    function configurarChaveGemini(forcarNovo = false) {
+      let chave = localStorage.getItem('dimdim_gemini_key');
+      if (!chave || forcarNovo) {
+        const informada = prompt(
+          'Cole sua API Key gratuita do Google AI Studio (Gemini) para ler notas fiscais:\n(Obtenha em: aistudio.google.com)',
+          chave || ''
+        );
+        if (informada && informada.trim()) {
+          chave = informada.trim();
+          localStorage.setItem('dimdim_gemini_key', chave);
+        }
+      }
+      return chave;
+    }
+
+    async function processarFotoNota(event) {
+      const arquivo = event.target.files[0];
+      if (!arquivo) return;
+
+      const apiKey = configurarChaveGemini(false);
+      if (!apiKey) {
+        event.target.value = '';
+        return alert('É necessário informar a API Key do Gemini para ler a imagem.');
+      }
+
+      const textoBtn = document.getElementById('texto-escanear-nota');
+      const textoOriginal = textoBtn.textContent;
+      textoBtn.textContent = 'Lendo nota...';
+
+      try {
+        const base64Data = await converterArquivoParaBase64(arquivo);
+        const mimeType = arquivo.type || 'image/jpeg';
+        const dataHoje = document.getElementById('campo-data').value;
+
+        const promptIA = `
+          Analise esta foto de nota fiscal, cupom, recibo ou comprovante Pix.
+          Extraia os dados e retorne APENAS um JSON puro (sem blocos markdown), neste formato:
+          {
+            "tipo": "despesa",
+            "descricao": "Nome curto da loja ou estabelecimento",
+            "valor": 0.00,
+            "data": "YYYY-MM-DD",
+            "categoria": "Escolha exatamente uma: Alimentação, Transporte, Moradia, Lazer, Saúde, Salário, Outros",
+            "conta": "Escolha exatamente uma: Nubank, Santander Gold, Debito, Pix"
+          }
+          Regras:
+          - Se não encontrar a data na nota, use "${dataHoje}".
+          - Se for comprovante Pix, coloque "conta": "Pix". Se for cartão de débito, "Debito". Se não identificar, "Nubank".
+          - O campo "valor" deve ser número decimal com ponto (ex: 45.90).
+        `;
+
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: promptIA },
+                  { inline_data: { mime_type: mimeType, data: base64Data } }
+                ]
+              }]
+            })
+          }
+        );
+
+        const resposta = await res.json();
+        if (!res.ok) {
+          throw new Error(resposta.error?.message || 'Erro na API do Gemini');
+        }
+
+        const rawText = resposta.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const cleanJson = rawText.replace(/```json|```/g, '').trim();
+        const dadosExtraidos = JSON.parse(cleanJson);
+
+        if (dadosExtraidos.tipo) document.getElementById('campo-tipo').value = dadosExtraidos.tipo;
+        if (dadosExtraidos.descricao) document.getElementById('campo-descricao').value = dadosExtraidos.descricao;
+        if (dadosExtraidos.valor) document.getElementById('campo-valor').value = Number(dadosExtraidos.valor).toFixed(2);
+        if (dadosExtraidos.data) document.getElementById('campo-data').value = dadosExtraidos.data;
+        if (dadosExtraidos.categoria) document.getElementById('campo-categoria').value = dadosExtraidos.categoria;
+        if (dadosExtraidos.conta) document.getElementById('campo-conta').value = dadosExtraidos.conta;
+
+        const secForm = document.getElementById('secao-formulario');
+        secForm.classList.add('border-emerald-500');
+        setTimeout(() => secForm.classList.remove('border-emerald-500'), 2500);
+
+      } catch (err) {
+        alert('Não foi possível ler a imagem: ' + err.message);
+      } finally {
+        textoBtn.textContent = textoOriginal;
+        event.target.value = '';
+      }
+    }
+
+    function converterArquivoParaBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // 3. CONTROLE DE LOGIN, BIOMETRIA (WEBAUTHN), PRIVACIDADE E SESSÃO
+    // =========================================================================
+    let valoresOcultos = false;
+
+    function verificarSessaoInicial() {
+      atualizarEstadoBiometriaUI();
+
+      if (sessionStorage.getItem('financas_autenticado') === 'sim') {
+        desbloquearPainel();
+      }
+    }
+
+    function atualizarEstadoBiometriaUI() {
+      const temBiometria = Boolean(localStorage.getItem('dimdim_biometria_id'));
+      const boxLogin = document.getElementById('box-login-biometria');
+      const txtBtnDigital = document.getElementById('texto-btn-digital');
+
+      if (temBiometria) {
+        boxLogin.classList.remove('hidden');
+        if (txtBtnDigital) txtBtnDigital.textContent = 'Digital Ativa ✓';
+      } else {
+        boxLogin.classList.add('hidden');
+        if (txtBtnDigital) txtBtnDigital.textContent = 'Ativar Digital';
+      }
+    }
+
+    async function ativarDigitalLocal() {
+      if (!window.PublicKeyCredential) {
+        return alert('Seu navegador ou aparelho não suporta desbloqueio por biometria.');
+      }
+
+      try {
+        const challenge = crypto.getRandomValues(new Uint8Array(32));
+        const userId = new TextEncoder().encode('ethan-financas-user');
+
+        const credential = await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: {
+              name: 'Minhas Finanças',
+              id: window.location.hostname
+            },
+            user: {
+              id: userId,
+              name: 'ethan@financas',
+              displayName: 'Ethan'
+            },
+            pubKeyCredParams: [
+              { type: 'public-key', alg: -7 },
+              { type: 'public-key', alg: -257 }
+            ],
+            authenticatorSelection: {
+              authenticatorAttachment: 'platform',
+              userVerification: 'required'
+            },
+            timeout: 60000
+          }
+        });
+
+        if (credential) {
+          const credId = btoa(String.fromCharCode(...new Uint8Array(credential.rawId)));
+          localStorage.setItem('dimdim_biometria_id', credId);
+          atualizarEstadoBiometriaUI();
+          alert('Digital cadastrada com sucesso neste aparelho!');
+        }
+      } catch (err) {
+        alert('Não foi possível ativar a digital: ' + err.message);
+      }
+    }
+
+    async function desbloquearComDigital() {
+      const savedId = localStorage.getItem('dimdim_biometria_id');
+      if (!savedId) {
+        return alert('Entre com sua senha primeiro e clique em "Ativar Digital" no topo.');
+      }
+
+      try {
+        const rawId = Uint8Array.from(atob(savedId), c => c.charCodeAt(0));
+        const challenge = crypto.getRandomValues(new Uint8Array(32));
+
+        const assertion = await navigator.credentials.get({
+          publicKey: {
+            challenge,
+            allowCredentials: [{ type: 'public-key', id: rawId }],
+            userVerification: 'required',
+            timeout: 60000
+          }
+        });
+
+        if (assertion) {
+          sessionStorage.setItem('financas_autenticado', 'sim');
+          document.getElementById('erro-login').classList.add('hidden');
+          desbloquearPainel();
+        }
+      } catch (err) {
+        console.warn('Biometria cancelada ou falhou:', err);
+      }
+    }
+
+    function verificarAcesso(event) {
+      event.preventDefault();
+      const senhaDigitada = document.getElementById('login-senha').value;
+      const erroEl = document.getElementById('erro-login');
+
+      if (senhaDigitada === SENHA_ACESSO) {
+        sessionStorage.setItem('financas_autenticado', 'sim');
+        erroEl.classList.add('hidden');
+        document.getElementById('login-senha').value = '';
+        desbloquearPainel();
+      } else {
+        erroEl.classList.remove('hidden');
+        document.getElementById('login-senha').focus();
+      }
+    }
+
+    function desbloquearPainel() {
+      document.getElementById('tela-login').classList.add('hidden');
+      document.getElementById('app-principal').classList.remove('hidden');
+      atualizarEstadoBiometriaUI();
+      iniciarConexao();
+    }
+
+    function sairDoSistema() {
+      sessionStorage.removeItem('financas_autenticado');
+      document.getElementById('app-principal').classList.add('hidden');
+      document.getElementById('tela-login').classList.remove('hidden');
+      atualizarEstadoBiometriaUI();
+    }
+
+    function alternarPrivacidade() {
+      valoresOcultos = !valoresOcultos;
+      document.getElementById('icone-olho-aberto').classList.toggle('hidden', valoresOcultos);
+      document.getElementById('icone-olho-fechado').classList.toggle('hidden', !valoresOcultos);
+      renderizarTudo();
+    }
+
+    // =========================================================================
+    // 4. CONEXÃO COM SUPABASE (SDK OFICIAL + FALLBACK LOCAL)
+    // =========================================================================
+    let supabaseClient = null;
+    let modoNuvemAtivo = false;
+    let todosLancamentos = [];
+    let metasCategorias = JSON.parse(localStorage.getItem('minhas_financas_metas') || '{}');
+    let mostrarTodos = false;
+    let chartInstance = null;
+
+    const BASE_URL = SUPABASE_URL.replace(/\/rest\/v1\/?$/, '');
+
+    const hoje = new Date();
+    const anoAtual = hoje.getFullYear();
+    const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
+    const diaAtual = String(hoje.getDate()).padStart(2, '0');
+
+    document.getElementById('filtro-mes').value = `${anoAtual}-${mesAtual}`;
+    document.getElementById('campo-data').value = `${anoAtual}-${mesAtual}-${diaAtual}`;
+
+    document.getElementById('filtro-mes').addEventListener('change', () => {
+      mostrarTodos = false;
+      document.getElementById('btn-todos').classList.remove('underline', 'font-bold');
+      renderizarTudo();
+    });
+
+    function atualizarStatusUI(conectado, mensagem) {
+      const badge = document.getElementById('status-badge');
+      const sub = document.getElementById('subtitulo-status');
+      if (conectado) {
+        badge.className = 'px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 cursor-pointer';
+        badge.textContent = 'Conectado na nuvem';
+        sub.textContent = 'Sincronizado com Supabase';
+      } else {
+        badge.className = 'px-3 py-1.5 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-300 border border-indigo-500/30 cursor-pointer';
+        badge.textContent = 'Modo Local Ativo';
+        sub.textContent = mensagem || 'Salvando no navegador';
+      }
+    }
+
+    async function iniciarConexao() {
+      const badge = document.getElementById('status-badge');
+      badge.textContent = 'Conectando...';
+
+      if (!BASE_URL.startsWith('http')) {
+        modoNuvemAtivo = false;
+        atualizarStatusUI(false, 'Modo demonstração (dados locais)');
+        carregarDados();
+        return;
+      }
+
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        try {
+          supabaseClient = window.supabase.createClient(BASE_URL, SUPABASE_KEY, {
+            auth: { persistSession: false, autoRefreshToken: false }
+          });
+
+          const { error } = await supabaseClient.from(NOME_TABELA).select('id').limit(1);
+          if (!error) {
+            modoNuvemAtivo = true;
+            atualizarStatusUI(true);
+            await carregarDados();
+            return;
+          } else {
+            atualizarStatusUI(false, `Erro Supabase: ${error.message}`);
+          }
+        } catch (err) {
+          atualizarStatusUI(false, `Sem rede (${err.message})`);
+        }
+      }
+
+      modoNuvemAtivo = false;
+      carregarDados();
+    }
+
+    // =========================================================================
+    // 5. OPERAÇÕES DE DADOS (CRUD, FIXO, PARCELADO E EDIÇÃO)
+    // =========================================================================
+    async function carregarDados() {
+      if (modoNuvemAtivo && supabaseClient) {
+        const { data, error } = await supabaseClient
+          .from(NOME_TABELA)
+          .select('*')
+          .order('data', { ascending: false });
+
+        if (!error && data) {
+          todosLancamentos = data;
+          renderizarTudo();
+          return;
+        }
+      }
+
+      const salvos = localStorage.getItem('minhas_financas_dados');
+      todosLancamentos = salvos ? JSON.parse(salvos) : [];
+      renderizarTudo();
+    }
+
+    function toggleMesesRepetir() {
+      const ativo = document.getElementById('check-repetir').checked;
+      document.getElementById('campo-modo-repetir').disabled = !ativo;
+      document.getElementById('campo-meses-repetir').disabled = !ativo;
+    }
+
+    function somarMesesNaData(dataISO, mesesParaSomar) {
+      const [ano, mes, dia] = dataISO.split('-').map(Number);
+      const novaData = new Date(ano, (mes - 1) + mesesParaSomar, dia);
+      const y = novaData.getFullYear();
+      const m = String(novaData.getMonth() + 1).padStart(2, '0');
+      const d = String(novaData.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    async function salvarLancamento(event) {
+      event.preventDefault();
+      const btn = document.getElementById('btn-salvar');
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+
+      const idEdicao = document.getElementById('campo-id-edicao').value;
+      const tipo = document.getElementById('campo-tipo').value;
+      const descricaoBase = document.getElementById('campo-descricao').value.trim();
+      const valorInformado = parseFloat(document.getElementById('campo-valor').value);
+      const dataBase = document.getElementById('campo-data').value;
+      const categoria = document.getElementById('campo-categoria').value;
+      const conta = document.getElementById('campo-conta').value;
+
+      if (idEdicao) {
+        const dadosAtualizados = { tipo, descricao: descricaoBase, valor: valorInformado, data: dataBase, categoria, conta };
+
+        if (modoNuvemAtivo && supabaseClient) {
+          await supabaseClient.from(NOME_TABELA).update(dadosAtualizados).eq('id', idEdicao);
+        }
+
+        todosLancamentos = todosLancamentos.map(item =>
+          String(item.id) === String(idEdicao) ? { ...item, ...dadosAtualizados } : item
+        );
+        localStorage.setItem('minhas_financas_dados', JSON.stringify(todosLancamentos));
+        cancelarEdicao();
+        btn.disabled = false;
+        renderizarTudo();
+        return;
+      }
+
+      const repetir = document.getElementById('check-repetir').checked;
+      const modoRepetir = document.getElementById('campo-modo-repetir').value;
+      const totalParcelas = repetir ? parseInt(document.getElementById('campo-meses-repetir').value, 10) : 1;
+      const novosItens = [];
+
+      const valorFinalPorMes = (repetir && modoRepetir === 'parcelado')
+        ? Number((valorInformado / totalParcelas).toFixed(2))
+        : valorInformado;
+
+      for (let i = 0; i < totalParcelas; i++) {
+        const sufixo = totalParcelas > 1 ? ` (${i + 1}/${totalParcelas})` : '';
+        novosItens.push({
+          id: Date.now() + i,
+          tipo,
+          descricao: descricaoBase + sufixo,
+          valor: valorFinalPorMes,
+          data: somarMesesNaData(dataBase, i),
+          categoria,
+          conta
+        });
+      }
+
+      if (modoNuvemAtivo && supabaseClient) {
+        const semId = novosItens.map(({ id, ...resto }) => resto);
+        const { data, error } = await supabaseClient.from(NOME_TABELA).insert(semId).select();
+
+        if (!error && data) {
+          todosLancamentos = [...data, ...todosLancamentos];
+        } else {
+          alert('Erro ao salvar na nuvem: ' + (error ? error.message : 'Falha desconhecida'));
+        }
+      } else {
+        todosLancamentos = [...novosItens, ...todosLancamentos];
+        localStorage.setItem('minhas_financas_dados', JSON.stringify(todosLancamentos));
+      }
+
+      document.getElementById('campo-descricao').value = '';
+      document.getElementById('campo-valor').value = '';
+      document.getElementById('check-repetir').checked = false;
+      toggleMesesRepetir();
+
+      btn.disabled = false;
+      btn.textContent = '+ Adicionar Lançamento';
+      renderizarTudo();
+    }
+
+    function iniciarEdicao(id) {
+      const item = todosLancamentos.find(l => String(l.id) === String(id));
+      if (!item) return;
+
+      document.getElementById('campo-id-edicao').value = item.id;
+      document.getElementById('campo-tipo').value = item.tipo;
+      document.getElementById('campo-descricao').value = item.descricao;
+      document.getElementById('campo-valor').value = item.valor;
+      document.getElementById('campo-data').value = item.data.split('T')[0];
+      document.getElementById('campo-categoria').value = item.categoria;
+      document.getElementById('campo-conta').value = item.conta || 'Nubank';
+
+      document.getElementById('titulo-formulario').textContent = 'Editando Lançamento';
+      document.getElementById('btn-salvar').textContent = 'Salvar Alterações';
+      document.getElementById('btn-cancelar-edicao').classList.remove('hidden');
+      document.getElementById('bloco-recorrencia').classList.add('hidden');
+      document.getElementById('secao-formulario').classList.add('border-[#6366f1]');
+      document.getElementById('secao-formulario').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelarEdicao() {
+      document.getElementById('campo-id-edicao').value = '';
+      document.getElementById('campo-descricao').value = '';
+      document.getElementById('campo-valor').value = '';
+      document.getElementById('titulo-formulario').textContent = 'Novo Lançamento';
+      document.getElementById('btn-salvar').textContent = '+ Adicionar Lançamento';
+      document.getElementById('btn-cancelar-edicao').classList.add('hidden');
+      document.getElementById('bloco-recorrencia').classList.remove('hidden');
+      document.getElementById('secao-formulario').classList.remove('border-[#6366f1]');
+    }
+
+    async function excluirLancamento(id) {
+      if (modoNuvemAtivo && supabaseClient) {
+        await supabaseClient.from(NOME_TABELA).delete().eq('id', id);
+      }
+      todosLancamentos = todosLancamentos.filter(item => String(item.id) !== String(id));
+      localStorage.setItem('minhas_financas_dados', JSON.stringify(todosLancamentos));
+      renderizarTudo();
+    }
+
+    function alternarTodosMeses() {
+      mostrarTodos = !mostrarTodos;
+      const btn = document.getElementById('btn-todos');
+      btn.classList.toggle('underline', mostrarTodos);
+      btn.classList.toggle('font-bold', mostrarTodos);
+      renderizarTudo();
+    }
+
+    // =========================================================================
+    // 6. METAS DE GASTOS POR CATEGORIA
+    // =========================================================================
+    function abrirModalMeta() {
+      document.getElementById('box-nova-meta').classList.remove('hidden');
+    }
+
+    function fecharModalMeta() {
+      document.getElementById('box-nova-meta').classList.add('hidden');
+      document.getElementById('meta-valor').value = '';
+    }
+
+    function salvarMeta() {
+      const cat = document.getElementById('meta-categoria').value;
+      const val = parseFloat(document.getElementById('meta-valor').value);
+      if (!val || val <= 0) return;
+
+      metasCategorias[cat] = val;
+      localStorage.setItem('minhas_financas_metas', JSON.stringify(metasCategorias));
+      fecharModalMeta();
+      renderizarTudo();
+    }
+
+    function removerMeta(cat) {
+      delete metasCategorias[cat];
+      localStorage.setItem('minhas_financas_metas', JSON.stringify(metasCategorias));
+      renderizarTudo();
+    }
+
+    // =========================================================================
+    // 7. BACKUP E RESTAURAÇÃO JSON + CSV
+    // =========================================================================
+    function exportarBackupJSON() {
+      const pacote = {
+        dataBackup: new Date().toISOString(),
+        lancamentos: todosLancamentos,
+        metas: metasCategorias
+      };
+      const blob = new Blob([JSON.stringify(pacote, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup-financas-${anoAtual}-${mesAtual}-${diaAtual}.json`;
+      a.click();
+    }
+
+    function importarBackupJSON(event) {
+      const arquivo = event.target.files[0];
+      if (!arquivo) return;
+
+      const leitor = new FileReader();
+      leitor.onload = function(e) {
+        try {
+          const dados = JSON.parse(e.target.result);
+          if (Array.isArray(dados.lancamentos)) {
+            todosLancamentos = dados.lancamentos;
+            localStorage.setItem('minhas_financas_dados', JSON.stringify(todosLancamentos));
+          }
+          if (dados.metas && typeof dados.metas === 'object') {
+            metasCategorias = dados.metas;
+            localStorage.setItem('minhas_financas_metas', JSON.stringify(metasCategorias));
+          }
+          renderizarTudo();
+          alert('Backup restaurado com sucesso!');
+        } catch (err) {
+          alert('Arquivo de backup inválido.');
+        }
+      };
+      leitor.readAsText(arquivo);
+      event.target.value = '';
+    }
+
+    function exportarCSV() {
+      const filtrados = obterFiltrados();
+      if (filtrados.length === 0) {
+        alert('Não há lançamentos para exportar.');
+        return;
+      }
+      const cabecalho = 'Data,Tipo,Descricao,Categoria,Conta,Valor\n';
+      const linhas = filtrados.map(i =>
+        `${i.data},${i.tipo},"${i.descricao}",${i.categoria},${i.conta},${i.valor}`
+      ).join('\n');
+
+      const blob = new Blob([cabecalho + linhas], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `minhas-financas-${document.getElementById('filtro-mes').value || 'geral'}.csv`;
+      a.click();
+    }
+
+    // =========================================================================
+    // 8. RENDERIZAÇÃO DA INTERFACE E GRÁFICOS
+    // =========================================================================
+    function formatarMoeda(valor) {
+      if (valoresOcultos) return 'R$ •••••';
+      return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatarDataBR(dataISO) {
+      if (!dataISO) return '-';
+      const partes = dataISO.split('T')[0].split('-');
+      return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    }
+
+    function obterFiltrados() {
+      const mesSelecionado = document.getElementById('filtro-mes').value;
+      const termoBusca = document.getElementById('filtro-busca').value.toLowerCase().trim();
+      const contaSelecionada = document.getElementById('filtro-conta').value;
+
+      return todosLancamentos.filter(item => {
+        const passaMes = mostrarTodos || !mesSelecionado || (item.data && item.data.startsWith(mesSelecionado));
+        const passaBusca = !termoBusca || (item.descricao && item.descricao.toLowerCase().includes(termoBusca));
+        const passaConta = contaSelecionada === 'todas' || item.conta === contaSelecionada;
+        return passaMes && passaBusca && passaConta;
+      });
+    }
+
+    function renderizarTudo() {
+      const filtrados = obterFiltrados();
+      let receitas = 0;
+      let despesas = 0;
+      const gastosPorCategoria = {};
+
+      filtrados.forEach(item => {
+        const val = Number(item.valor) || 0;
+        if (item.tipo === 'receita') {
+          receitas += val;
+        } else {
+          despesas += val;
+          const cat = item.categoria || 'Outros';
+          gastosPorCategoria[cat] = (gastosPorCategoria[cat] || 0) + val;
+        }
+      });
+
+      const saldo = receitas - despesas;
+      document.getElementById('total-receitas').textContent = formatarMoeda(receitas);
+      document.getElementById('total-despesas').textContent = formatarMoeda(despesas);
+      const elSaldo = document.getElementById('total-saldo');
+      elSaldo.textContent = formatarMoeda(saldo);
+      elSaldo.className = `text-2xl font-bold ${saldo >= 0 ? 'text-[#818cf8]' : 'text-rose-500'}`;
+
+      const tbody = document.getElementById('tabela-lancamentos');
+      if (filtrados.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-xs text-slate-500">Nenhum lançamento encontrado para este filtro.</td></tr>`;
+      } else {
+        tbody.innerHTML = filtrados.map(item => {
+          const isReceita = item.tipo === 'receita';
+          return `
+            <tr class="hover:bg-[#161d30]/60 transition">
+              <td class="py-3 px-2 text-slate-400 text-xs">${formatarDataBR(item.data)}</td>
+              <td class="py-3 px-2 font-medium text-slate-200">${item.descricao}</td>
+              <td class="py-3 px-2"><span class="px-2 py-0.5 rounded text-xs bg-[#1a2238] text-slate-300">${item.categoria}</span></td>
+              <td class="py-3 px-2 text-slate-400 text-xs">${item.conta || '-'}</td>
+              <td class="py-3 px-2 text-right font-semibold ${isReceita ? 'text-emerald-400' : 'text-rose-400'}">
+                ${isReceita ? '+' : '-'} ${formatarMoeda(item.valor)}
+              </td>
+              <td class="py-3 px-2 text-center space-x-2">
+                <button onclick="iniciarEdicao(${item.id})" class="text-xs text-[#818cf8] hover:underline cursor-pointer">Editar</button>
+                <button onclick="excluirLancamento(${item.id})" class="text-xs text-slate-500 hover:text-rose-400 transition cursor-pointer">Excluir</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const listaRanking = document.getElementById('lista-ranking');
+      const categoriasOrdenadas = Object.entries(gastosPorCategoria).sort((a, b) => b[1] - a[1]);
+
+      if (categoriasOrdenadas.length === 0) {
+        listaRanking.innerHTML = `<p class="text-xs text-slate-500">Nenhuma despesa para exibir.</p>`;
+      } else {
+        listaRanking.innerHTML = categoriasOrdenadas.map(([cat, val]) => {
+          const pct = despesas > 0 ? Math.round((val / despesas) * 100) : 0;
+          return `
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300 font-medium">${cat}</span>
+                <span class="text-slate-400">${formatarMoeda(val)} (${pct}%)</span>
+              </div>
+              <div class="w-full bg-[#0b0f19] h-2 rounded-full overflow-hidden">
+                <div class="bg-[#6366f1] h-full rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const listaMetas = document.getElementById('lista-metas');
+      const entradasMetas = Object.entries(metasCategorias);
+      if (entradasMetas.length === 0) {
+        listaMetas.innerHTML = `<p class="text-xs text-slate-500">Nenhuma meta definida ainda.</p>`;
+      } else {
+        listaMetas.innerHTML = entradasMetas.map(([cat, limite]) => {
+          const gastoAtual = gastosPorCategoria[cat] || 0;
+          const pct = Math.min(Math.round((gastoAtual / limite) * 100), 100);
+          const estourou = gastoAtual > limite;
+          const corBarra = estourou ? 'bg-rose-500' : (pct >= 80 ? 'bg-amber-400' : 'bg-emerald-400');
+
+          return `
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <span class="text-slate-300 font-medium">${cat}</span>
+                <div class="flex items-center gap-2">
+                  <span class="${estourou ? 'text-rose-400 font-semibold' : 'text-slate-400'}">
+                    ${formatarMoeda(gastoAtual)} / ${formatarMoeda(limite)}
+                  </span>
+                  <button onclick="removerMeta('${cat}')" title="Remover meta" class="text-slate-600 hover:text-rose-400 cursor-pointer">×</button>
+                </div>
+              </div>
+              <div class="w-full bg-[#0b0f19] h-2 rounded-full overflow-hidden">
+                <div class="${corBarra} h-full rounded-full transition-all" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      atualizarGrafico(categoriasOrdenadas);
+    }
+
+    function atualizarGrafico(categoriasOrdenadas) {
+      const ctx = document.getElementById('grafico-despesas').getContext('2d');
+      const aviso = document.getElementById('aviso-sem-grafico');
+
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      if (categoriasOrdenadas.length === 0) {
+        aviso.classList.remove('hidden');
+        return;
+      }
+
+      aviso.classList.add('hidden');
+      chartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: categoriasOrdenadas.map(c => c[0]),
+          datasets: [{
+            data: categoriasOrdenadas.map(c => c[1]),
+            backgroundColor: ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#3b82f6', '#8b5cf6', '#64748b'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: { color: '#cbd5e1', font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    verificarSessaoInicial();
+  </script>
+</body>
+</html>
